@@ -49,26 +49,36 @@ extension RawRepresentable where RawValue == UInt16 {
     }
 }
 
+/// Clé des informations utilisateur (`NSError.userInfo`) portant le code NTSTATUS brut (`UInt32`)
+/// du serveur SMB2, quand il est connu — ex. 0xC0000257 pour STATUS_PATH_NOT_COVERED (renvoi DFS).
+/// Patch MCFiles : permet à l'app de détecter un code précis sans dépendre du texte du message,
+/// qui n'est pas un contrat stable de la bibliothèque.
+public let AMSMB2NTStatusKey = "AMSMB2NTStatus"
+
 extension POSIXError {
-    static func throwIfError<Number: SignedInteger>(_ result: Number, description: String?) throws {
+    static func throwIfError<Number: SignedInteger>(
+        _ result: Number, description: String?, ntStatus: NTStatus? = nil
+    ) throws {
         guard result < 0 else { return }
         let errno = Int32(-result)
         let errorDesc = description.map { "Error code \(errno): \($0)" }
-        throw POSIXError(.init(errno), description: errorDesc)
+        throw POSIXError(.init(errno), description: errorDesc, ntStatus: ntStatus)
     }
 
     static func throwIfErrorStatus(_ status: NTStatus) throws {
         if status.severity == .error {
             throw POSIXError(
                 status.posixErrorCode,
-                description: "Error 0x\(String(status.rawValue, radix: 16, uppercase: true)): \(status.localizedDescription)"
+                description: "Error 0x\(String(status.rawValue, radix: 16, uppercase: true)): \(status.localizedDescription)",
+                ntStatus: status
             )
         }
     }
 
-    init(_ code: POSIXError.Code, description: String?) {
-        let userInfo: [String: Any] =
+    init(_ code: POSIXError.Code, description: String?, ntStatus: NTStatus? = nil) {
+        var userInfo: [String: Any] =
             description.map { [NSLocalizedDescriptionKey: $0] } ?? [:]
+        if let ntStatus { userInfo[AMSMB2NTStatusKey] = ntStatus.rawValue }
         self = POSIXError(code, userInfo: userInfo)
     }
 }

@@ -427,11 +427,11 @@ extension SMB2Client {
             let result = try withUnsafeMutablePointer(to: &cb) { cb in
                 try handler(context, cb)
             }
-            try POSIXError.throwIfError(result, description: error)
+            try POSIXError.throwIfError(result, description: error, ntStatus: ntError)
             try wait_for_reply(&cb)
             let cbResult = cb.result
 
-            try POSIXError.throwIfError(cbResult, description: error)
+            try POSIXError.throwIfError(cbResult, description: error, ntStatus: ntError)
             if let error = dataHandlerError { throw error }
             return try (cbResult, resultData.unwrap())
         }

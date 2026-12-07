@@ -1467,7 +1467,9 @@ extension SMB2Manager {
         }
     }
 
-    private func with<T>(
+    // Patch MCFiles : visibilité élargie (était `private`) pour être réutilisable depuis DFS.swift,
+    // un fichier séparé afin de garder ce correctif isolé et facile à réappliquer.
+    func with<T>(
         completionHandler: @Sendable @escaping (Result<T, any Error>) -> Void,
         handler: @Sendable @escaping (_ client: SMB2Client) throws -> T
     ) {
